@@ -19,6 +19,7 @@ Our solutions, one folder per mission, matching the instructor repo's layout.
 | **Mission 11** | *Andromeda Galaxy Core* | State Graph, Handoff Contracts, Blackboard & Debate Consensus, Deadlock / Byzantine Sentinel | [`mission-11/`](./mission-11/) | 2027-01-10 |
 | **Mission 12** | *Triangulum Galaxy* | MCP Stateless Server, JSON-RPC Sanitizer, Progressive Disclosure & Armor Sentinel | [`mission-12/`](./mission-12/) | 2027-01-11 |
 | **Mission 13** | *Sombrero Galaxy* | Agent Skills Loader & Router, A2A Cards and Tasks, SkillScan Sentinel | [`mission-13/`](./mission-13/) | 2027-01-18 |
+| **Mission 14** | *Virgo Supercluster* | Open Agent Spec, Human-in-the-Loop Gate, Conversational SRE & Ethical Audit | [`mission-14/`](./mission-14/) | 2027-02-01 |
 
 Each mission folder has its own README with the roster, deliverables, run instructions and station sign-offs.
 

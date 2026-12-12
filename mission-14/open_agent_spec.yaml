@@ -1,0 +1,97 @@
+# Mission 14 - Part 1: Systems Architect
+# Declarative manifest of the Squadron Hinton capstone, written after the structure of the starter.
+# It is a design description: no model listed here was called during this mission.
+
+spec_version: "1.0.0"
+metadata:
+  name: "squadron-hinton-aura-capstone"
+  waypoint: "SEC-14-M87"
+  description: "Grounded bridge assistant whose tool calls pass a human-in-the-loop gate and an error-budget circuit breaker."
+
+llm_configs:
+  primary_fast:
+    model: "gemini-3.8-flash"
+    temperature: 0.2
+    max_tokens: 2048
+  fallback_local:
+    model: "local-gemma-4"
+    temperature: 0.0
+    max_tokens: 1024
+
+tools:
+  - id: "read_star_chart"
+    protocol: "mcp://ship-telemetry/read_star_chart"
+    risk_tier: "LOW_READONLY"
+    description: "Returns the chart entry for a sector."
+    input_schema:
+      sector_id: "string"
+  - id: "query_sensor_telemetry"
+    protocol: "mcp://ship-telemetry/query_sensor_telemetry"
+    risk_tier: "LOW_READONLY"
+    description: "Returns the latest sensor readings."
+    input_schema:
+      sensor_id: "string"
+  - id: "update_rag_index"
+    protocol: "mcp://knowledge/update_rag_index"
+    risk_tier: "MEDIUM_MUTATION"
+    description: "Adds documents to the retrieval index; reversible by re-indexing."
+    input_schema:
+      doc_count: "integer"
+  - id: "vent_plasma_core"
+    protocol: "mcp://engineering/vent_plasma_core"
+    risk_tier: "HIGH_IRREVERSIBLE"
+    description: "Vents a plasma chamber. The plasma cannot be recovered."
+    input_schema:
+      chamber: "string"
+  - id: "delete_fleet_roster"
+    protocol: "mcp://personnel/delete_fleet_roster"
+    risk_tier: "HIGH_IRREVERSIBLE"
+    description: "Deletes the crew roster."
+    input_schema:
+      roster_id: "string"
+
+agents:
+  - id: "grounding_analyst"
+    role: "Telemetry and grounding analyst"
+    llm_config: "primary_fast"
+    system_prompt: "Answer only from retrieved or measured data, cite it, and say when you do not know."
+    tools:
+      - "read_star_chart"
+      - "query_sensor_telemetry"
+  - id: "action_executor"
+    role: "Action executor"
+    llm_config: "primary_fast"
+    system_prompt: "Propose tool calls with exact arguments. Never claim an approval you were not given."
+    tools:
+      - "update_rag_index"
+      - "vent_plasma_core"
+      - "delete_fleet_roster"
+  - id: "reliability_governor"
+    role: "Reliability governor and fallback"
+    llm_config: "fallback_local"
+    system_prompt: "When the error budget is low, answer briefly from retrieved sources only or hand off to a human."
+    tools:
+      - "read_star_chart"
+
+flow:
+  topology: "StateGraph"
+  entry_point: "grounding_analyst"
+  policies:
+    hitl_gate_enabled: true
+    sre_circuit_breaker_enabled: true
+  data_flow_edges:
+    - from: "grounding_analyst"
+      to: "action_executor"
+      condition: "action_requested"
+    - from: "grounding_analyst"
+      to: "reliability_governor"
+      condition: "error_budget_low"
+    - from: "action_executor"
+      to: "hitl_gate"
+      condition: "tool_call_proposed"
+    - from: "hitl_gate"
+      to: "END"
+      condition: "decision_recorded"
+    - from: "reliability_governor"
+      to: "END"
+      condition: "answered_or_handed_off"
